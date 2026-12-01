@@ -6264,6 +6264,10 @@ void	generate_random_start_map(void)
 	char	name[256];
 	cvar_t	*tgame;
 	int rnum;
+
+	if (maplist.nummaps <= 0)
+		return;
+
 	tgame = gi.cvar("game", "", 0);
 	if (!*tgame->string)
 	{

@@ -22,7 +22,11 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
 #include "global.h"
 #include <stdint.h>
+#ifdef _WIN32
+#include <io.h>
+#else
 #include <unistd.h>
+#endif
 #include <time.h>
 
 // Vars
@@ -212,9 +216,14 @@ static void AsyncStage_Finish(AsyncStage *stage, int index)
 
 static double now_ms(void)
 {
+#ifdef _WIN32
+    extern double GetTimeSeconds(void);
+    return GetTimeSeconds() * 1000.0;
+#else
     struct timespec ts;
     clock_gettime(CLOCK_MONOTONIC, &ts);
     return (double)ts.tv_sec * 1000.0 + (double)ts.tv_nsec / 1e6;
+#endif
 }
 
 static void AsyncStage_Drain(AsyncStage *stage, double frame_budget_ms, double start_time)
@@ -295,7 +304,11 @@ FILE *Open_File_RB_WB(char *filename)
 {
 	FILE *f = NULL;
 
+#ifdef _WIN32
+	if (_access(filename, 0) == 0)
+#else
 	if (access(filename, F_OK) == 0)
+#endif
 	{
 		f = fopen(filename, "rb+");
 		if (!f)
@@ -361,7 +374,11 @@ void HTTP_Get_File(char *url, char *local_filename, int timeout)
 		if (bytes_written > 0)
 		{
 			fflush(f);
+#ifdef _WIN32
+			_chsize_s(_fileno(f), bytes_written);
+#else
 			ftruncate(fileno(f), (off_t)bytes_written);
+#endif
 			fclose(f);
 		}
 		else
