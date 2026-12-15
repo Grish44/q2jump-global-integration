@@ -803,7 +803,8 @@ static int Remote_User_FindSlot(int host, int id)
 
 	for (k = 0; k < MAX_USERS; k++)
 	{
-		if (remote_users[host][k].id == id)
+		/* PID 0 is valid, so require a populated name to identify a used slot. */
+		if (remote_users[host][k].name[0] && remote_users[host][k].id == id)
 			return k;
 	}
 
@@ -833,13 +834,13 @@ static void Merge_New_Remote_Users(void)
 		while (fscanf(f, "%d %d %d %63s",
 					  &id, &map_completions, &score, name) == 4)
 		{
-			/* IDs are local to each host; zero marks an unused array slot. */
-			if (id <= 0 || Remote_User_FindSlot(host, id) >= 0)
+			/* IDs are local to each host and PID 0 is valid. */
+			if (id < 0 || Remote_User_FindSlot(host, id) >= 0)
 				continue;
 
 			for (slot = 0; slot < MAX_USERS; slot++)
 			{
-				if (remote_users[host][slot].id == 0)
+				if (!remote_users[host][slot].name[0])
 					break;
 			}
 
@@ -1089,21 +1090,20 @@ void Sort_Remote_Maptimes(void)
 	{
 		for (j = 0; j < MAX_HIGHSCORES; j++)
 		{
-			if (remote_map_best_times[i][j].time > 0 && strlen(remote_map_best_times[i][j].name) > 0)
-			{
-				sorted_remote_map_best_times[size].id = remote_map_best_times[i][j].id;
-				strcpy(sorted_remote_map_best_times[size].name, remote_map_best_times[i][j].name);
-				sorted_remote_map_best_times[size].time = remote_map_best_times[i][j].time;
-				strcpy(sorted_remote_map_best_times[size].date, remote_map_best_times[i][j].date);
-				sorted_remote_map_best_times[size].completions = remote_map_best_times[i][j].completions;
-				strcpy(sorted_remote_map_best_times[size].server, pGlobalHostName[i]);
-				strcpy(sorted_remote_map_best_times[size].replay_host_url, pGlobalHostUrl[i]);
-				size++;
-			}
-			else
-			{
-				break;
-			}
+			if (remote_map_best_times[i][j].time <= 0)
+				break; /* Unused entries are at the end of this host's dense array. */
+
+			if (!remote_map_best_times[i][j].name[0])
+				continue; /* Skip this unknown name but keep scanning later rows. */
+
+			sorted_remote_map_best_times[size].id = remote_map_best_times[i][j].id;
+			strcpy(sorted_remote_map_best_times[size].name, remote_map_best_times[i][j].name);
+			sorted_remote_map_best_times[size].time = remote_map_best_times[i][j].time;
+			strcpy(sorted_remote_map_best_times[size].date, remote_map_best_times[i][j].date);
+			sorted_remote_map_best_times[size].completions = remote_map_best_times[i][j].completions;
+			strcpy(sorted_remote_map_best_times[size].server, pGlobalHostName[i]);
+			strcpy(sorted_remote_map_best_times[size].replay_host_url, pGlobalHostUrl[i]);
+			size++;
 		}
 	}
 
